@@ -1,12 +1,790 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Just Russel Event Finder</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Just Russel · Event Finder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --green-900: #1B4332; --green-800: #2D6A4F; --green-600: #40916C;
+      --green-400: #74C69D; --green-100: #D8F3DC; --green-50: #F0F7F2;
+      --cream: #FAF8F4; --white: #FFFFFF; --gray-900: #111827;
+      --gray-700: #374151; --gray-500: #6B7280; --gray-300: #D1D5DB;
+      --gray-200: #E5E7EB; --gray-100: #F3F4F6;
+      --shadow-md: 0 4px 16px rgba(0,0,0,.10);
+      --radius: 12px; --radius-sm: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--cream); color: var(--gray-900); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── HEADER ── */
+    header { background: var(--green-900); color: white; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow-md); }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
+    .logo-sub { font-size: 12px; font-weight: 400; opacity: .65; margin-top: 1px; }
+    .header-badge { background: var(--green-600); font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; }
+
+    /* ── LAYOUT ── */
+    .layout { display: flex; flex: 1; max-height: calc(100vh - 64px); overflow: hidden; }
+    aside { width: 310px; min-width: 310px; background: var(--white); border-right: 1px solid var(--gray-300); overflow-y: auto; display: flex; flex-direction: column; }
+    .sidebar-inner { padding: 18px; display: flex; flex-direction: column; gap: 20px; flex: 1; }
+    .filter-section h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--gray-500); margin-bottom: 10px; }
+
+    /* ── COUNTRY SWITCHER ── */
+    .country-switcher { display: flex; background: var(--gray-100); border-radius: var(--radius); padding: 4px; gap: 4px; }
+    .country-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 8px; border: none; background: transparent; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--gray-500); cursor: pointer; transition: all .18s; font-family: inherit; }
+    .country-btn:hover { color: var(--gray-700); background: rgba(255,255,255,.6); }
+    .country-btn.active { background: var(--white); color: var(--green-900); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+    .country-flag { font-size: 20px; line-height: 1; }
+
+    /* ── MONTHS ── */
+    .month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .month-pill { cursor: pointer; border: 1.5px solid var(--gray-300); background: white; border-radius: var(--radius-sm); padding: 7px 4px; font-size: 12px; font-weight: 500; text-align: center; transition: all .15s; user-select: none; color: var(--gray-700); }
+    .month-pill:hover { border-color: var(--green-600); color: var(--green-600); }
+    .month-pill.active { background: var(--green-800); border-color: var(--green-800); color: white; }
+
+    /* ── REGIONS ── */
+    .province-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--gray-100); border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; font-weight: 600; user-select: none; transition: background .15s; margin-bottom: 4px; }
+    .province-header:hover { background: var(--green-100); }
+    .province-header.open { background: var(--green-100); color: var(--green-800); }
+    .ph-right { display: flex; align-items: center; gap: 6px; }
+    .province-check-all { font-size: 11px; font-weight: 600; color: var(--green-600); border: none; background: none; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+    .province-check-all:hover { background: var(--green-100); }
+    .chevron { width: 14px; height: 14px; stroke: var(--gray-500); fill: none; transition: transform .2s; }
+    .province-header.open .chevron { transform: rotate(180deg); }
+    .province-cities { display: none; flex-wrap: wrap; gap: 5px; padding: 6px 10px 10px; }
+    .province-cities.open { display: flex; }
+    .city-chip { cursor: pointer; border: 1.5px solid var(--gray-300); background: white; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 500; transition: all .15s; user-select: none; color: var(--gray-700); }
+    .city-chip:hover { border-color: var(--green-600); color: var(--green-600); }
+    .city-chip.active { background: var(--green-800); border-color: var(--green-800); color: white; }
+
+    /* ── EVENT TYPES ── */
+    .event-type-list { display: flex; flex-direction: column; gap: 5px; }
+    .event-type-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm); cursor: pointer; transition: all .15s; user-select: none; font-size: 13px; font-weight: 500; color: var(--gray-700); }
+    .event-type-item:hover { border-color: var(--green-600); background: var(--green-50); }
+    .event-type-item.active { border-color: var(--green-800); background: var(--green-50); color: var(--green-900); }
+    .et-icon { font-size: 17px; width: 22px; text-align: center; }
+    .et-label { flex: 1; }
+    .et-check { width: 18px; height: 18px; border-radius: 4px; background: var(--green-800); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s; flex-shrink: 0; }
+    .event-type-item.active .et-check { opacity: 1; }
+    .et-check svg { width: 11px; height: 11px; stroke: white; fill: none; }
+
+    /* ── SEARCH BTN ── */
+    .search-btn { width: 100%; padding: 14px; background: var(--green-800); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; }
+    .search-btn:hover { background: var(--green-900); }
+    .search-btn:active { transform: scale(.98); }
+    .search-btn:disabled { background: var(--gray-300); cursor: not-allowed; }
+
+    /* ── API KEY ── */
+    .api-key-section { border-top: 1px solid var(--gray-300); padding-top: 16px; }
+    .api-key-section label { font-size: 11px; color: var(--gray-500); margin-bottom: 6px; display: block; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .api-key-section input { width: 100%; padding: 8px 10px; border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm); font-size: 12px; font-family: monospace; color: var(--gray-700); outline: none; transition: border-color .15s; }
+    .api-key-section input:focus { border-color: var(--green-600); }
+
+    /* ── MAIN ── */
+    main { flex: 1; overflow-y: auto; padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; }
+
+    /* Welcome */
+    .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; color: var(--gray-500); padding: 60px 0; }
+    .welcome-icon { font-size: 64px; line-height: 1; }
+    .welcome h2 { font-size: 22px; font-weight: 700; color: var(--gray-700); }
+    .welcome p { font-size: 14px; max-width: 380px; line-height: 1.6; }
+
+    /* ── TWO-PHASE LOADING ── */
+    .loading-state { display: none; flex-direction: column; align-items: center; gap: 0; padding: 40px 0; }
+    .loading-state.visible { display: flex; }
+
+    .phase-block { width: 100%; max-width: 500px; padding: 20px 24px; border-radius: var(--radius); margin-bottom: 12px; }
+    .phase-block.active  { background: var(--white); border: 1.5px solid var(--green-400); }
+    .phase-block.done    { background: var(--green-50); border: 1.5px solid var(--green-100); opacity: .7; }
+    .phase-block.waiting { background: var(--gray-100); border: 1.5px solid var(--gray-200); opacity: .5; }
+
+    .phase-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .phase-icon { font-size: 20px; }
+    .phase-title { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+    .phase-sub   { font-size: 12px; color: var(--gray-500); margin-top: 1px; }
+    .phase-check { margin-left: auto; font-size: 18px; }
+
+    .phase-progress-wrap { height: 5px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
+    .phase-progress-bar  { height: 100%; background: var(--green-600); border-radius: 3px; transition: width .35s ease; width: 0%; }
+
+    .phase-detail { font-size: 12px; color: var(--gray-500); margin-top: 8px; min-height: 18px; }
+
+    /* Live counter */
+    .live-counter { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--green-800); padding: 12px 0 4px; }
+    .live-counter-num { font-size: 28px; font-weight: 800; }
+
+    /* Spinner (small, inline) */
+    .spin-sm { width: 16px; height: 16px; border: 2.5px solid var(--green-100); border-top-color: var(--green-600); border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESULTS ── */
+    .results-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .results-title { font-size: 20px; font-weight: 700; color: var(--gray-900); }
+    .results-count { background: var(--green-100); color: var(--green-800); font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+    .selection-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+    .sel-chip { background: var(--green-100); color: var(--green-800); font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; }
+
+    .queries-box { background: var(--gray-100); border-radius: var(--radius); padding: 12px 16px; }
+    .queries-toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gray-700); user-select: none; }
+    .qt-chevron { width: 16px; height: 16px; stroke: var(--gray-500); fill: none; transition: transform .2s; }
+    .queries-toggle.closed .qt-chevron { transform: rotate(-90deg); }
+    .queries-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .queries-list.hidden { display: none; }
+    .query-tag { background: white; border: 1px solid var(--gray-300); border-radius: 999px; padding: 3px 10px; font-size: 11.5px; color: var(--gray-700); font-style: italic; }
+
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+    /* ── EVENT CARD ── */
+    .event-card {
+      background: white; border-radius: var(--radius); border: 1px solid var(--gray-300);
+      padding: 18px; display: flex; flex-direction: column; gap: 10px;
+      transition: box-shadow .2s, transform .2s; animation: fadeUp .35s ease both;
+    }
+    .event-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-domain { font-size: 11px; color: var(--gray-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+
+    /* Date badge — most prominent element */
+    .event-date-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .event-date {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 13px; font-weight: 700;
+      color: var(--green-900);
+      background: var(--green-100);
+      border: 1.5px solid var(--green-400);
+      padding: 5px 11px; border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+    .event-date.unknown { color: var(--gray-500); background: var(--gray-100); border-color: var(--gray-300); font-weight: 500; }
+    .event-location { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--gray-500); font-weight: 500; }
+
+    .event-title { font-size: 15px; font-weight: 700; color: var(--gray-900); line-height: 1.4; }
+    .event-desc  { font-size: 13px; color: var(--gray-500); line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; gap: 8px; }
+    .card-source { font-size: 11px; color: var(--gray-400); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+    .card-link { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--green-800); text-decoration: none; padding: 5px 14px; border: 1.5px solid var(--green-400); border-radius: 999px; transition: all .15s; }
+    .card-link:hover { background: var(--green-800); color: white; border-color: var(--green-800); }
+
+    /* Source section separator */
+    .card-source-page { padding-top: 8px; border-top: 1px solid var(--gray-100); display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--gray-400); }
+
+    .error-msg { background: #FEF2F2; border: 1px solid #FECACA; color: #991B1B; padding: 14px 18px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 500; }
+    .no-results { text-align: center; padding: 60px 0; color: var(--gray-500); grid-column: 1/-1; }
+    .no-results h3 { font-size: 18px; font-weight: 700; color: var(--gray-700); margin-bottom: 8px; }
+
+    aside::-webkit-scrollbar, main::-webkit-scrollbar { width: 5px; }
+    aside::-webkit-scrollbar-thumb, main::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+  </style>
 </head>
 <body>
-    <h1>Welcome to Just Russel Event Finder</h1>
-    <p>Your event-finding solution.</p>
+
+<header>
+  <div class="logo">
+    <span style="font-size:26px">🐾</span>
+    <div>
+      <div>Just Russel</div>
+      <div class="logo-sub">Event Finder</div>
+    </div>
+  </div>
+  <div class="header-badge">Direct Sales</div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="sidebar-inner">
+
+      <!-- COUNTRY -->
+      <div>
+        <div class="filter-section" style="margin-bottom:0"><h3>🌍 Land</h3></div>
+        <div class="country-switcher">
+          <button class="country-btn active" data-country="be" onclick="setCountry('be')">
+            <span class="country-flag">🇧🇪</span> België
+          </button>
+          <button class="country-btn" data-country="nl" onclick="setCountry('nl')">
+            <span class="country-flag">🇳🇱</span> Nederland
+          </button>
+        </div>
+      </div>
+
+      <!-- MONTHS -->
+      <div class="filter-section">
+        <h3>📅 Maand</h3>
+        <div class="month-grid" id="month-grid"></div>
+      </div>
+
+      <!-- REGIONS -->
+      <div class="filter-section">
+        <h3>📍 Regio</h3>
+        <div id="province-accordion"></div>
+      </div>
+
+      <!-- EVENT TYPES -->
+      <div class="filter-section">
+        <h3>🎯 Type evenement</h3>
+        <div class="event-type-list" id="event-type-list"></div>
+      </div>
+
+      <!-- SEARCH -->
+      <button class="search-btn" id="search-btn" onclick="runSearch()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Zoek evenementen
+      </button>
+
+      <!-- API KEY -->
+      <div class="api-key-section filter-section">
+        <label>🔑 Firecrawl API Key</label>
+        <input type="password" id="api-key" placeholder="fc-xxxxxxxxxxxxxxxx" />
+      </div>
+
+    </div>
+  </aside>
+
+  <main id="main">
+
+    <!-- Welcome -->
+    <div class="welcome" id="welcome-state">
+      <div class="welcome-icon">🗺️</div>
+      <h2>Vind events in België of Nederland</h2>
+      <p>Selecteer een land, maand, regio's en type evenementen. De app zoekt listing-pagina's op, scrapt ze en toont individuele events met datum.</p>
+    </div>
+
+    <!-- TWO-PHASE LOADING -->
+    <div class="loading-state" id="loading-state">
+
+      <!-- Phase 1 -->
+      <div class="phase-block waiting" id="phase1-block">
+        <div class="phase-header">
+          <span class="phase-icon">🔍</span>
+          <div>
+            <div class="phase-title">Fase 1 — Pagina's zoeken</div>
+            <div class="phase-sub" id="phase1-sub">Relevante event-pagina's opzoeken via Firecrawl</div>
+          </div>
+          <span class="phase-check" id="phase1-check"></span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress-bar" id="phase1-bar"></div></div>
+        <div class="phase-detail" id="phase1-detail"></div>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase-block waiting" id="phase2-block">
+        <div class="phase-header">
+          <span class="phase-icon">📖</span>
+          <div>
+            <div class="phase-title">Fase 2 — Events ophalen</div>
+            <div class="phase-sub" id="phase2-sub">Elke pagina analyseren op individuele events</div>
+          </div>
+          <span class="phase-check" id="phase2-check"></span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress-bar" id="phase2-bar"></div></div>
+        <div class="phase-detail" id="phase2-detail"></div>
+      </div>
+
+      <!-- Live counter -->
+      <div class="live-counter" id="live-counter" style="display:none">
+        <div class="spin-sm" id="live-spinner"></div>
+        <div class="live-counter-num" id="live-count">0</div>
+        <div style="font-size:14px; color:var(--gray-500)">events gevonden</div>
+      </div>
+
+    </div>
+
+    <!-- Results -->
+    <div id="results-area" style="display:none; flex-direction:column; gap:20px;">
+      <div class="results-header">
+        <div class="results-title" id="results-title">Evenementen voor Just Russel</div>
+        <span class="results-count" id="results-count">0 gevonden</span>
+      </div>
+      <div id="selection-summary" class="selection-summary"></div>
+      <div class="queries-box">
+        <div class="queries-toggle" id="queries-toggle" onclick="toggleQueries()">
+          <span id="queries-label">🤖 Zoekopdrachten gegenereerd</span>
+          <svg class="qt-chevron" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="queries-list hidden" id="queries-list"></div>
+      </div>
+      <div class="results-grid" id="results-grid"></div>
+    </div>
+
+    <!-- Error -->
+    <div id="error-area" style="display:none;">
+      <div class="error-msg" id="error-msg"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+
+const MONTHS = {1:'januari',2:'februari',3:'maart',4:'april',5:'mei',6:'juni',7:'juli',8:'augustus',9:'september',10:'oktober',11:'november',12:'december'};
+const MONTH_SHORT = {1:'Jan',2:'Feb',3:'Maa',4:'Apr',5:'Mei',6:'Jun',7:'Jul',8:'Aug',9:'Sep',10:'Okt',11:'Nov',12:'Dec'};
+const MONTH_LABELS = {1:'Januari',2:'Februari',3:'Maart',4:'April',5:'Mei',6:'Juni',7:'Juli',8:'Augustus',9:'September',10:'Oktober',11:'November',12:'December'};
+
+const PROVINCES = {
+  be: {
+    'Antwerpen':       ['Antwerpen','Mechelen','Turnhout','Lier','Herentals'],
+    'Oost-Vlaanderen': ['Gent','Aalst','Sint-Niklaas','Dendermonde','Ronse'],
+    'West-Vlaanderen': ['Brugge','Kortrijk','Roeselare','Oostende','Ieper'],
+    'Vlaams-Brabant':  ['Leuven','Vilvoorde','Halle','Aarschot','Diest'],
+    'Limburg':         ['Hasselt','Genk','Tongeren','Maaseik','Sint-Truiden'],
+    'Brussel':         ['Brussel','Etterbeek','Elsene','Molenbeek','Schaarbeek'],
+    'Henegouwen':      ['Mons','Charleroi','La Louvière','Tournai','Binche'],
+    'Namen':           ['Namur','Dinant','Philippeville','Ciney'],
+    'Luik':            ['Liège','Verviers','Seraing','Herve'],
+    'Luxemburg':       ['Arlon','Bastogne','Marche-en-Famenne'],
+    'Waals-Brabant':   ["Wavre","Nivelles","Braine-l'Alleud"],
+  },
+  nl: {
+    'Noord-Holland':  ['Amsterdam','Haarlem','Alkmaar','Zaandam','Hoorn','Hilversum'],
+    'Zuid-Holland':   ['Rotterdam','Den Haag','Leiden','Delft','Dordrecht','Zoetermeer'],
+    'Utrecht':        ['Utrecht','Amersfoort','Nieuwegein','Zeist','Veenendaal'],
+    'Noord-Brabant':  ['Eindhoven','Tilburg','Breda','Den Bosch','Helmond'],
+    'Gelderland':     ['Nijmegen','Arnhem','Apeldoorn','Ede','Doetinchem'],
+    'Overijssel':     ['Zwolle','Enschede','Deventer','Hengelo','Almelo'],
+    'Groningen':      ['Groningen','Assen','Emmen','Hoogeveen'],
+    'Friesland':      ['Leeuwarden','Sneek','Drachten','Heerenveen'],
+    'Limburg (NL)':   ['Maastricht','Venlo','Sittard','Heerlen','Roermond'],
+    'Flevoland':      ['Almere','Lelystad','Dronten'],
+    'Zeeland':        ['Middelburg','Vlissingen','Goes','Terneuzen'],
+    'Drenthe':        ['Assen','Emmen','Meppel'],
+  }
+};
+
+const EVENT_TYPES = {
+  markt:     {label:'Markt & Boerenmarkt',     icon:'🏪', kw:['markt','boerenmarkt','weekmarkt','straatmarkt']},
+  beurs:     {label:'Beurs & Vakbeurs',         icon:'🏢', kw:['beurs','handelsbeurs','vakbeurs','expo']},
+  popup:     {label:'Pop-up Event',             icon:'✨', kw:['pop-up event','popup markt','tijdelijk event']},
+  dieren:    {label:'Dieren & Huisdieren',      icon:'🐾', kw:['dierenbeurs','hondenbeurs','pet fair','hondenevenement']},
+  lifestyle: {label:'Lifestyle & Design',       icon:'🎨', kw:['lifestyle markt','design markt','ambachtsmarkt']},
+  braderie:  {label:'Braderie & Rommelmarkt',   icon:'🛒', kw:['braderie','rommelmarkt','vlooienmarkt']},
+  food:      {label:'Food & Culinair',          icon:'🍜', kw:['foodmarkt','foodfestival','culinaire markt']},
+  kerstmarkt:{label:'Kerstmarkt & Winterevent',icon:'🎄', kw:['kerstmarkt','wintermarkt','kerstbeurs']},
+  outdoor:   {label:'Outdoor & Festival',       icon:'🌿', kw:['outdoor festival','natuur festival','eco markt']},
+  shopping:  {label:'Shopping Event',           icon:'🛍️', kw:['shopping event','koopzondag','nacht van de handel']},
+};
+
+// ── STATE ──────────────────────────────────────────────────────────────────────
+const state = { country:'be', months: new Set(), cities: new Set(), eventTypes: new Set() };
+
+// ── COUNTRY SWITCHER ───────────────────────────────────────────────────────────
+function setCountry(code) {
+  state.country = code;
+  state.cities.clear();
+  document.querySelectorAll('.country-btn').forEach(b => b.classList.toggle('active', b.dataset.country === code));
+  buildProvinces();
+}
+
+// ── BUILD UI ──────────────────────────────────────────────────────────────────
+function buildUI() {
+  // Months
+  const mg = document.getElementById('month-grid');
+  for (const [num] of Object.entries(MONTHS)) {
+    const d = document.createElement('div');
+    d.className = 'month-pill'; d.textContent = MONTH_SHORT[num]; d.dataset.month = num;
+    d.onclick = () => { d.classList.toggle('active'); d.classList.contains('active') ? state.months.add(+num) : state.months.delete(+num); };
+    mg.appendChild(d);
+  }
+  buildProvinces();
+  // Event types
+  const etl = document.getElementById('event-type-list');
+  for (const [key, et] of Object.entries(EVENT_TYPES)) {
+    const item = document.createElement('div');
+    item.className = 'event-type-item'; item.dataset.type = key;
+    item.innerHTML = `<span class="et-icon">${et.icon}</span><span class="et-label">${et.label}</span><div class="et-check"><svg viewBox="0 0 12 12" stroke-width="2.5" fill="none"><polyline points="1.5 6 5 9.5 10.5 2.5"/></svg></div>`;
+    item.onclick = () => { item.classList.toggle('active'); item.classList.contains('active') ? state.eventTypes.add(key) : state.eventTypes.delete(key); };
+    etl.appendChild(item);
+  }
+  const saved = localStorage.getItem('jr_api_key');
+  if (saved) document.getElementById('api-key').value = saved;
+}
+
+function buildProvinces() {
+  const acc = document.getElementById('province-accordion');
+  acc.innerHTML = '';
+  for (const [prov, cities] of Object.entries(PROVINCES[state.country])) {
+    const sid = prov.replace(/[^a-zA-Z0-9]/g,'_');
+    const block = document.createElement('div');
+    const header = document.createElement('div');
+    header.className = 'province-header';
+    header.innerHTML = `<span>${prov}</span><div class="ph-right"><button class="province-check-all">alles</button><svg class="chevron" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none"><polyline points="6 9 12 15 18 9"/></svg></div>`;
+    const citiesEl = document.createElement('div');
+    citiesEl.className = 'province-cities'; citiesEl.id = 'cities_'+sid;
+    for (const city of cities) {
+      const chip = document.createElement('div');
+      chip.className = 'city-chip'; chip.textContent = city;
+      chip.onclick = () => { chip.classList.toggle('active'); chip.classList.contains('active') ? state.cities.add(city) : state.cities.delete(city); };
+      citiesEl.appendChild(chip);
+    }
+    header.onclick = e => { if (e.target.closest('.province-check-all')) return; header.classList.toggle('open'); citiesEl.classList.toggle('open'); };
+    header.querySelector('.province-check-all').onclick = e => {
+      e.stopPropagation();
+      const chips = citiesEl.querySelectorAll('.city-chip');
+      const allActive = [...chips].every(c => c.classList.contains('active'));
+      chips.forEach(chip => { allActive ? (chip.classList.remove('active'), state.cities.delete(chip.textContent)) : (chip.classList.add('active'), state.cities.add(chip.textContent)); });
+      if (!citiesEl.classList.contains('open')) { header.classList.add('open'); citiesEl.classList.add('open'); }
+    };
+    block.appendChild(header); block.appendChild(citiesEl); acc.appendChild(block);
+  }
+}
+
+// ── QUERY GENERATION ──────────────────────────────────────────────────────────
+function generateQueries(months, cities, etKeys, country) {
+  const year = '2026';
+  const cName = country === 'be' ? 'België' : 'Nederland';
+  const mNames = months.map(m => MONTHS[m]);
+  const queries = []; const seen = new Set();
+  const add = (q, type, icon) => { if (!seen.has(q)) { seen.add(q); queries.push({query:q, type, icon}); } };
+  for (const city of cities) {
+    for (const etKey of etKeys) {
+      const et = EVENT_TYPES[etKey]; if (!et) continue;
+      for (const kw of et.kw.slice(0,2)) {
+        if (mNames.length) { for (const mn of mNames.slice(0,3)) add(`${kw} ${city} ${cName} ${mn} ${year}`, et.label, et.icon); }
+        else add(`${kw} ${city} ${cName} ${year}`, et.label, et.icon);
+      }
+    }
+    const mStr = mNames.slice(0,2).join(' ') || year;
+    add(`evenementen agenda kalender ${city} ${mStr}`, 'Agenda', '📅');
+    add(`markten beurzen ${city} standhouder deelnemen ${year}`, 'Direct Sales', '💼');
+  }
+  return queries.slice(0, 18);
+}
+
+// ── CLEANING ──────────────────────────────────────────────────────────────────
+const TITLE_SUFFIX_RE = /(\s*[|›»]\s*|\s+[-–—]\s+)[^|›»–—]{2,40}$/;
+const DESC_NOISE_RE   = /\b(lees meer|read more|klik hier|meer informatie|\.{3,})\b/gi;
+
+function decodeEntities(s) {
+  return (s||'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&nbsp;/g,' ');
+}
+function cleanTitle(raw) {
+  if (!raw) return '';
+  let t = decodeEntities(raw).replace(/\s+/g,' ').trim();
+  if (t.length > 30) t = t.replace(TITLE_SUFFIX_RE,'').trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function cleanDesc(raw) {
+  if (!raw) return '';
+  return decodeEntities(raw).replace(/\s+/g,' ').replace(DESC_NOISE_RE,'').replace(/[\s,;]+\.\.\.$/, '…').trim();
+}
+
+// ── URL SELECTION FOR SCRAPING ────────────────────────────────────────────────
+const EVENT_PAGE_TERMS = ['agenda','evenement','event','kalender','markt','beurs','activiteit','festival','foire','braderie','calendar','programma','uitagenda'];
+
+function scoreUrl(url, title) {
+  const s = (url + ' ' + (title||'')).toLowerCase();
+  return EVENT_PAGE_TERMS.filter(t => s.includes(t)).length;
+}
+
+function selectPagesToScrape(allRaw) {
+  // Only deduplicate by exact URL — analyse everything
+  const seen = new Set();
+  const result = [];
+  for (const r of allRaw) {
+    if (!r.url) continue;
+    const norm = normalizeUrl(r.url);
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+    result.push(r);
+  }
+  return result;
+}
+
+// ── DEDUP (for scraped events) ────────────────────────────────────────────────
+function normalizeUrl(url) {
+  try {
+    const u = new URL(url);
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','gclid','ref','source'].forEach(p => u.searchParams.delete(p));
+    return u.hostname.replace(/^www\./,'') + u.pathname.replace(/\/+$/,'').toLowerCase();
+  } catch { return url.toLowerCase(); }
+}
+function tokenise(s) { return s.toLowerCase().replace(/[^\w\s]/g,'').split(/\s+/).filter(w => w.length >= 4); }
+function titleSim(a, b) {
+  const ta = new Set(tokenise(a)); const tb = tokenise(b);
+  if (!ta.size || !tb.length) return 0;
+  return tb.filter(t => ta.has(t)).length / Math.max(ta.size, tb.length);
+}
+
+// ── FIRECRAWL SEARCH ──────────────────────────────────────────────────────────
+async function searchFirecrawl(queryObj, apiKey, country) {
+  const res = await fetch('https://api.firecrawl.dev/v1/search', {
+    method:'POST',
+    headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
+    body: JSON.stringify({query: queryObj.query, limit:6, lang:'nl', country: country==='be'?'be':'nl'})
+  });
+  if (!res.ok) { if (res.status===401) throw new Error('Ongeldige Firecrawl API key.'); return []; }
+  const data = await res.json();
+  return (data.data||[]).map(item => ({title:item.title||'', url:item.url||'', description:item.description||''}));
+}
+
+// ── MONTH HELPERS ─────────────────────────────────────────────────────────────
+const MONTH_NAME_MAP = {
+  'januari':1,'februari':2,'maart':3,'april':4,'mei':5,'juni':6,
+  'juli':7,'augustus':8,'september':9,'oktober':10,'november':11,'december':12,
+  // French
+  'janvier':1,'février':2,'mars':3,'avril':4,'mai':5,'juin':6,
+  'juillet':7,'août':8,'septembre':9,'octobre':10,'novembre':11,'décembre':12,
+};
+
+function extractMonthFromDate(dateStr) {
+  if (!dateStr) return null;
+  const lower = dateStr.toLowerCase();
+  for (const [name, num] of Object.entries(MONTH_NAME_MAP)) {
+    if (lower.includes(name)) return num;
+  }
+  // Numeric: dd/mm/yyyy or dd-mm-yyyy
+  const m = lower.match(/\b\d{1,2}[\/\-](\d{1,2})[\/\-]\d{4}\b/);
+  if (m) return parseInt(m[1]);
+  return null;
+}
+
+function eventMatchesMonths(event, selectedMonths) {
+  if (!selectedMonths.length) return true;       // no filter = show all
+  const month = extractMonthFromDate(event.date);
+  if (month === null) return true;               // unrecognised date = show
+  return selectedMonths.includes(month);
+}
+
+// ── FIRECRAWL SCRAPE (individual events via LLM extraction) ──────────────────
+async function scrapeForEvents(page, apiKey) {
+  const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    method:'POST',
+    headers:{'Authorization':`Bearer ${apiKey}`,'Content-Type':'application/json'},
+    body: JSON.stringify({
+      url: page.url,
+      formats: ['extract'],          // ← correct Firecrawl v1 format
+      onlyMainContent: true,
+      extract: {                     // ← correct key (not jsonOptions)
+        prompt: 'Extract every individual event listed on this page. For each event return: exact name/title, the full date or date range (e.g. "15 april 2026" or "3-5 mei 2026"), city/venue/location, and a 1-2 sentence description. Include events even if the page is about only one event. Only include real events that have a specific date.',
+        schema: {
+          type:'object',
+          properties:{
+            events:{
+              type:'array',
+              items:{
+                type:'object',
+                properties:{
+                  name:        {type:'string'},
+                  date:        {type:'string'},
+                  location:    {type:'string'},
+                  description: {type:'string'},
+                },
+                required:['name','date']
+              }
+            }
+          },
+          required:['events']
+        }
+      }
+    })
+  });
+  if (!res.ok) return [];
+  const data = await res.json();
+  const raw = data.data?.extract?.events || [];   // ← correct response path
+  return raw
+    .filter(e => e.name && e.date && e.date.trim().length > 1)
+    .map(e => ({
+      name:        cleanTitle(e.name),
+      date:        (e.date||'').trim(),
+      location:    (e.location||'').trim(),
+      description: cleanDesc(e.description),
+      source_url:  page.url,
+      source_domain: getDomain(page.url),
+    }));
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function getDomain(url){ try{ return new URL(url).hostname.replace('www.',''); }catch{ return url; } }
+function show(id, flex=false){ document.getElementById(id).style.display = flex?'flex':'block'; }
+function hide(id){ document.getElementById(id).style.display='none'; }
+function toggleQueries(){ const l=document.getElementById('queries-list'),t=document.getElementById('queries-toggle'); t.classList.toggle('closed',!l.classList.toggle('hidden')); }
+
+// ── PHASE UI HELPERS ──────────────────────────────────────────────────────────
+function setPhase(n, status) {
+  const el = document.getElementById('phase'+n+'-block');
+  el.className = 'phase-block ' + status;
+}
+function setPhaseProgress(n, pct, detail) {
+  document.getElementById('phase'+n+'-bar').style.width = pct + '%';
+  if (detail !== undefined) document.getElementById('phase'+n+'-detail').textContent = detail;
+}
+function setPhaseCheck(n, ok) {
+  document.getElementById('phase'+n+'-check').textContent = ok ? '✅' : '';
+}
+
+// ── RENDER EVENT CARD ─────────────────────────────────────────────────────────
+let cardIndex = 0;
+function renderEventCard(ev) {
+  const delay = Math.min(cardIndex++ * 0.04, 1.0);
+  const dateUnknown = !ev.date || ev.date.length < 3;
+  return `
+    <div class="event-card" style="animation-delay:${delay}s">
+      <div class="card-meta">
+        <div class="card-domain">${esc(ev.source_domain)}</div>
+      </div>
+      <div class="event-date-row">
+        <div class="event-date${dateUnknown?' unknown':''}">
+          📅 ${esc(dateUnknown ? 'Datum onbekend' : ev.date)}
+        </div>
+        ${ev.location ? `<div class="event-location">📍 ${esc(ev.location)}</div>` : ''}
+      </div>
+      <div class="event-title">${esc(ev.name)}</div>
+      ${ev.description ? `<div class="event-desc">${esc(ev.description)}</div>` : ''}
+      <div class="card-footer">
+        <div class="card-source">via ${esc(ev.source_domain)}</div>
+        <a class="card-link" href="${esc(ev.source_url)}" target="_blank" rel="noopener">
+          Bekijk
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+            <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </a>
+      </div>
+    </div>`;
+}
+
+// ── MAIN SEARCH ───────────────────────────────────────────────────────────────
+async function runSearch() {
+  const apiKey  = document.getElementById('api-key').value.trim();
+  const months  = [...state.months];
+  const cities  = [...state.cities];
+  const etKeys  = [...state.eventTypes];
+  const country = state.country;
+  const cLabel  = country === 'be' ? '🇧🇪 België' : '🇳🇱 Nederland';
+
+  if (!cities.length)  return showError('Selecteer minstens één regio of stad.');
+  if (!apiKey)         return showError('Vul je Firecrawl API key in onderaan het zijpaneel.');
+
+  localStorage.setItem('jr_api_key', apiKey);
+
+  const queries = generateQueries(months, cities, etKeys, country);
+
+  // ── Reset UI ──
+  hide('welcome-state'); hide('results-area'); hide('error-area');
+  show('loading-state');
+  cardIndex = 0;
+  document.getElementById('search-btn').disabled = true;
+  document.getElementById('live-counter').style.display = 'none';
+  document.getElementById('live-count').textContent = '0';
+  setPhase(1,'active'); setPhase(2,'waiting');
+  setPhaseProgress(1, 0, ''); setPhaseProgress(2, 0, '');
+  setPhaseCheck(1,''); setPhaseCheck(2,'');
+  document.getElementById('phase1-sub').textContent = `${queries.length} zoekopdrachten uitvoeren in ${cLabel}`;
+  document.getElementById('phase2-sub').textContent = 'Wacht op fase 1…';
+
+  // ── PHASE 1: Search ──
+  const rawSearchResults = [];
+  let searchDone = 0;
+  const SBATCH = 5;
+  try {
+    for (let i = 0; i < queries.length; i += SBATCH) {
+      const batch = queries.slice(i, i + SBATCH);
+      const results = await Promise.all(batch.map(q => searchFirecrawl(q, apiKey, country).catch(() => [])));
+      results.forEach(r => rawSearchResults.push(...r));
+      searchDone += batch.length;
+      const pct = Math.round(searchDone / queries.length * 100);
+      setPhaseProgress(1, pct, `${searchDone}/${queries.length} zoekopdrachten voltooid — ${rawSearchResults.length} pagina's gevonden`);
+    }
+  } catch (err) {
+    hide('loading-state');
+    document.getElementById('search-btn').disabled = false;
+    return showError(err.message);
+  }
+
+  const pagesToScrape = selectPagesToScrape(rawSearchResults);
+  setPhaseProgress(1, 100, `✓ ${pagesToScrape.length} unieke pagina's gevonden`);
+  setPhaseCheck(1, true); setPhase(1,'done');
+
+  if (!pagesToScrape.length) {
+    hide('loading-state');
+    document.getElementById('search-btn').disabled = false;
+    return showError('Geen relevante pagina\'s gevonden. Probeer andere regio\'s of event types.');
+  }
+
+  // ── PHASE 2: Scrape ──
+  setPhase(2,'active');
+  document.getElementById('phase2-sub').textContent = `${pagesToScrape.length} pagina's analyseren op individuele events`;
+  setPhaseProgress(2, 0, 'Bezig met ophalen…');
+
+  // Prepare results area (starts empty, fills progressively)
+  show('results-area', true);
+  document.getElementById('results-title').textContent = `Evenementen — ${cLabel}`;
+  document.getElementById('results-count').textContent = '0 gevonden';
+  document.getElementById('results-grid').innerHTML = '';
+  document.getElementById('live-counter').style.display = 'flex';
+
+  // Summary chips
+  const chips = [...months.map(m=>MONTH_LABELS[m]), ...[...cities].slice(0,4), ...(cities.length>4?[`+${cities.length-4} steden`]:[])];
+  document.getElementById('selection-summary').innerHTML = chips.map(c=>`<span class="sel-chip">${esc(c)}</span>`).join('');
+  document.getElementById('queries-label').textContent = `🤖 ${queries.length} zoekopdrachten gegenereerd`;
+  document.getElementById('queries-list').innerHTML = queries.map(q=>`<span class="query-tag">🔍 ${esc(q.query)}</span>`).join('');
+
+  const allEvents = [];
+  const seenEventTitles = [];
+  let scrapeDone = 0;
+
+  const grid = document.getElementById('results-grid');
+
+  // Process in batches of 8 concurrent to respect Firecrawl rate limits
+  const SCRAPE_BATCH = 8;
+  for (let i = 0; i < pagesToScrape.length; i += SCRAPE_BATCH) {
+    const batch = pagesToScrape.slice(i, i + SCRAPE_BATCH);
+    await Promise.allSettled(
+      batch.map(async (page) => {
+      const events = await scrapeForEvents(page, apiKey).catch(() => []);
+      scrapeDone++;
+      const pct = Math.round(scrapeDone / pagesToScrape.length * 100);
+      setPhaseProgress(2, pct, `${scrapeDone}/${pagesToScrape.length} pagina's geanalyseerd`);
+
+      // Filter by selected months, then deduplicate
+      const newEvents = [];
+      for (const ev of events) {
+        if (!ev.name || ev.name.length < 4) continue;
+        if (!eventMatchesMonths(ev, months)) continue;   // ← month filter
+        const isDupe = seenEventTitles.some(t => titleSim(t, ev.name) >= 0.65);
+        if (!isDupe) {
+          seenEventTitles.push(ev.name);
+          allEvents.push(ev);
+          newEvents.push(ev);
+        }
+      }
+
+      if (newEvents.length) {
+        grid.insertAdjacentHTML('beforeend', newEvents.map(renderEventCard).join(''));
+        document.getElementById('live-count').textContent = allEvents.length;
+        document.getElementById('results-count').textContent = `${allEvents.length} gevonden`;
+      }
+    })
+    );
+  }
+
+  // Finalise
+  setPhaseCheck(2, true); setPhase(2,'done');
+  document.getElementById('phase2-detail').textContent = `✓ ${allEvents.length} unieke events gevonden`;
+  document.getElementById('live-spinner').style.display = 'none';
+  document.getElementById('live-count').textContent = allEvents.length;
+  document.getElementById('results-count').textContent = `${allEvents.length} unieke events`;
+  document.getElementById('search-btn').disabled = false;
+  hide('loading-state');
+
+  if (!allEvents.length) {
+    grid.innerHTML = `<div class="no-results"><h3>Geen events gevonden</h3><p>Probeer andere regio's, maanden of event types.</p></div>`;
+  }
+}
+
+function showError(msg) {
+  hide('welcome-state'); hide('loading-state'); hide('results-area');
+  show('error-area');
+  document.getElementById('error-msg').textContent = '⚠️ ' + msg;
+}
+
+document.getElementById('api-key').addEventListener('keydown', e => { if (e.key==='Enter') runSearch(); });
+buildUI();
+</script>
 </body>
 </html>
